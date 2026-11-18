@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Secrets and local config (never commit API keys)
+.env
+.env.*
+!.env.example
+
+# Local database and uploaded patient files (may contain PHI)
+*.sqlite
+*.sqlite3
+*.db
+data/
+uploads/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Test artifacts
+playwright-report/
+test-results/
+
+# OS and editor files
+.DS_Store
+.idea/
+.vscode/
