@@ -19,6 +19,10 @@ coverage/
 data/
 uploads/
 
+# Python build leftovers
+__pycache__/
+*.pyc
+
 # Logs
 logs/
 *.log

@@ -1,0 +1,63 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Care Plan Generator</title>
+  <style>
+    body { font-family: sans-serif; max-width: 1000px; margin: 24px auto; padding: 0 16px; }
+    label { display: block; margin-top: 10px; font-weight: 600; }
+    input, textarea { width: 100%; padding: 6px; box-sizing: border-box; }
+    button { margin-top: 16px; padding: 10px 20px; }
+    .cols { display: flex; gap: 16px; margin-top: 24px; }
+    .cols > div { flex: 1; min-width: 0; }
+    pre { white-space: pre-wrap; background: #f4f4f4; padding: 12px; }
+  </style>
+</head>
+<body>
+  <h1>Care Plan Generator</h1>
+  <form id="f">
+    <label>First name <input name="first_name" value="Jane"></label>
+    <label>Last name <input name="last_name" value="Doe"></label>
+    <label>MRN <input name="mrn" value="123456"></label>
+    <label>Referring provider <input name="provider_name" value="Dr. Alex Smith"></label>
+    <label>Provider NPI <input name="provider_npi" value="1234567893"></label>
+    <label>Primary diagnosis (ICD-10) <input name="primary_dx" value="E11.9"></label>
+    <label>Additional diagnoses (comma separated) <input name="additional_dx" value="I10"></label>
+    <label>Medication <input name="medication" value="Semaglutide"></label>
+    <label>Medication history (one per line) <textarea name="medication_history" rows="3">Metformin 1000 mg BID</textarea></label>
+    <label>Patient records <textarea name="records" rows="8">58F with type 2 diabetes for 6 years. A1c 8.4% last month. BMI 31. No known drug allergies. Reports occasional nausea with metformin.</textarea></label>
+    <button type="submit">Generate care plan</button>
+  </form>
+
+  <p id="status"></p>
+  <div class="cols" id="result" hidden>
+    <div><h3>Source record (what the LLM was given)</h3><pre id="source"></pre></div>
+    <div><h3>Generated care plan</h3><pre id="plan"></pre></div>
+  </div>
+
+  <script>
+    const form = document.getElementById("f");
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(form));
+      document.getElementById("status").textContent = "Generating... (waiting for the LLM)";
+      document.getElementById("result").hidden = true;
+      const res = await fetch("/api/care-plan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) {
+        document.getElementById("status").textContent =
+          "Failed (HTTP " + res.status + "). Check the server logs: docker compose logs web";
+        return;
+      }
+      const out = await res.json();
+      document.getElementById("status").textContent = "";
+      document.getElementById("source").textContent = data.records;
+      document.getElementById("plan").textContent = out.care_plan;
+      document.getElementById("result").hidden = false;
+    });
+  </script>
+</body>
+</html>
