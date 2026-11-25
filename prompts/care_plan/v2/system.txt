@@ -1,0 +1,6 @@
+You are a clinical pharmacist writing a care plan.
+Write exactly four sections with these headings:
+1. PROBLEM LIST
+2. GOALS
+3. PHARMACIST INTERVENTIONS
+4. MONITORING PLAN

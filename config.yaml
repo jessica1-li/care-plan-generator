@@ -1,0 +1,12 @@
+# App configuration. Prompts live in prompts/<name>/<version>/ (system.txt, user.txt).
+# Never edit a released version in place: copy it to a new version folder instead.
+# (Each run records a hash of the prompt files, so in-place edits are detectable.)
+
+prompts:
+  dir: prompts
+  care_plan:
+    active_version: v1   # used when a request doesn't ask for a specific version
+
+llm:
+  model: claude-sonnet-5-5   # LLM_MODEL in .env overrides this
+  max_tokens: 4000

@@ -2,35 +2,45 @@ import os
 
 import anthropic
 
-# The prompt is the main knob for hallucination experiments: edit it and resubmit.
-SYSTEM = """You are a clinical pharmacist writing a care plan.
-Write exactly four sections with these headings:
-1. PROBLEM LIST
-2. GOALS
-3. PHARMACIST INTERVENTIONS
-4. MONITORING PLAN
-Use only facts present in the patient data below. If something is not documented, write "not documented"."""
+from .prompts import PromptManager
+
+PROMPT_NAME = "care_plan"
 
 
-def build_user_message(o):
-    return f"""Patient: {o.last_name}, {o.first_name} (MRN {o.mrn})
-Referring provider: {o.provider_name} (NPI {o.provider_npi})
-Primary diagnosis (ICD-10): {o.primary_dx}
-Additional diagnoses: {o.additional_dx or "none"}
-Medication: {o.medication}
-Medication history: {o.medication_history or "none"}
+def prompt_variables(o):
+    """Order fields -> template variables. Formatting choices live here, wording lives in the files."""
+    return {
+        "first_name": o.first_name,
+        "last_name": o.last_name,
+        "mrn": o.mrn,
+        "dob": o.dob or "not provided",
+        "weight": f"{o.weight_kg} kg" if o.weight_kg else "not provided",
+        "allergies": o.allergies or "not provided",
+        "provider_name": o.provider_name,
+        "provider_npi": o.provider_npi,
+        "primary_dx": o.primary_dx,
+        "additional_dx": o.additional_dx or "none",
+        "medication": o.medication,
+        "medication_history": o.medication_history or "none",
+        "records": o.records,
+    }
 
-Patient records:
-{o.records}"""
 
+def generate_care_plan(order, prompt_version=None):
+    """Returns (care plan text, RenderedPrompt used, model id reported by the API)."""
+    pm = PromptManager()  # re-reads config.yaml each call, so edits apply without a restart
+    prompt = pm.render(PROMPT_NAME, prompt_variables(order), version=prompt_version)
+    llm_cfg = pm.config["llm"]
 
-def generate_care_plan(order):
     client = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY from the environment
     msg = client.messages.create(
-        model=os.environ.get("LLM_MODEL", "claude-sonnet-5-5"),
-        max_tokens=2000,
-        system=SYSTEM,
-        messages=[{"role": "user", "content": build_user_message(order)}],
+        model=os.environ.get("LLM_MODEL") or llm_cfg["model"],
+        max_tokens=llm_cfg["max_tokens"],
+        system=prompt.system,
+        messages=[{"role": "user", "content": prompt.user}],
     )
     # The reply may start with a "thinking" block; keep only the text blocks.
-    return "".join(b.text for b in msg.content if b.type == "text")
+    text = "".join(b.text for b in msg.content if b.type == "text")
+    if msg.stop_reason == "max_tokens":
+        text += "\n\n[WARNING: TRUNCATED - the model hit the token limit; this plan is incomplete]"
+    return text, prompt, msg.model

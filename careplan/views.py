@@ -8,7 +8,7 @@ from .llm import generate_care_plan
 from .models import Order
 
 FIELDS = [
-    "first_name", "last_name", "mrn", "provider_name", "provider_npi",
+    "first_name", "last_name", "mrn", "dob", "weight_kg", "allergies", "provider_name", "provider_npi",
     "primary_dx", "additional_dx", "medication", "medication_history", "records",
 ]
 
@@ -21,6 +21,15 @@ def index(request):
 def create_care_plan(request):
     data = json.loads(request.body)
     order = Order.objects.create(**{f: data.get(f, "") for f in FIELDS})
-    order.care_plan = generate_care_plan(order)  # blocks until the LLM is done
+    # Optional: pick a prompt version per request (blank = active version in config.yaml)
+    text, prompt, model = generate_care_plan(order, data.get("prompt_version") or None)  # blocks
+    order.care_plan = text
+    order.prompt_name, order.prompt_version, order.prompt_sha256 = prompt.name, prompt.version, prompt.sha256
+    order.llm_model = model
     order.save()
-    return JsonResponse({"id": order.id, "care_plan": order.care_plan})
+    return JsonResponse({
+        "id": order.id,
+        "care_plan": order.care_plan,
+        "prompt": prompt.label,
+        "model": model,
+    })

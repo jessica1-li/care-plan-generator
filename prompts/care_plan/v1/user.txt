@@ -1,0 +1,12 @@
+Patient: ${last_name}, ${first_name} (MRN ${mrn})
+Date of birth: ${dob}
+Weight: ${weight}
+Allergies: ${allergies}
+Referring provider: ${provider_name} (NPI ${provider_npi})
+Primary diagnosis (ICD-10): ${primary_dx}
+Additional diagnoses: ${additional_dx}
+Medication: ${medication}
+Medication history: ${medication_history}
+
+Patient records:
+${records}
