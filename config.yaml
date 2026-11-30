@@ -10,3 +10,13 @@ prompts:
 llm:
   model: claude-sonnet-5-5   # LLM_MODEL in .env overrides this
   max_tokens: 4000
+
+rag:
+  documents_dir: documents
+  chunks_path: data/chunks.jsonl     # generated; data/ is gitignored
+  chunking:
+    target_tokens: 400    # pack whole paragraphs up to ~400 tokens (~1,600 chars)
+    max_tokens: 512       # hard ceiling; only oversized paragraphs/tables get split
+    overlap_tokens: 60    # ~15%: trailing sentences repeated at the start of the next chunk
+    min_tokens: 20        # drop fragments like a lone heading-like line
+    skip_sections: "^(references|associated data|footnotes|author contributions|acknowledg|funding|conflicts? of interest|competing interests|declaration|institutional review board|informed consent|ethics|data availability|supplementary)"
